@@ -18,8 +18,6 @@ inherit module update-rc.d
 do_install:append() {
     install -d ${D}${bindir}
     install -m 0755 ${B}/shmdf-poll ${D}${bindir}/shmdf-poll
-    install -m 0755 ${S}/shmdf_unload ${D}${bindir}/shmdf_unload
-    install -m 0755 ${S}/shmdf_load ${D}${bindir}/shmdf_load
 
     install -d ${D}${sysconfdir}/init.d
     install -m 0755 ${WORKDIR}/shmdf-start-stop ${D}${sysconfdir}/init.d/shmdf-start-stop

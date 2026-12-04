@@ -1,22 +1,14 @@
 #!/bin/sh
 
 case "$1" in
-    start)
-        echo "Loading shmdf components"
-        /usr/bin/shmdf-load
-        ;;
-    stop)
-        echo "Unloading shmdf components"
-        /usr/bin/shmdf-unload
-        ;;
-    restart)
-        $0 stop
-        $0 start
-        ;;
-    *)
-        echo "Usage: $0 {start|stop|restart}"
-        exit 1
-        ;;
+  start)
+    start-stop-daemon -S -n shmdf-poll -a /usr/bin/shmdf-poll -- -d
+    ;;
+  stop)
+    start-stop-daemon -K -n shmdf-poll
+    ;;
+  *)
+    exit 1
 esac
 
 exit 0
