@@ -3,43 +3,33 @@
 #define SHMDF_H
 
 #include <stdint.h>
+#include <inttypes.h>
 #include <syslog.h>
 #include <sys/types.h>
 #include <pthread.h>
 #include <errno.h>
 #include <stdlib.h>
 #include <unistd.h>
-#include <sys/statvfs.h>
 #include <signal.h>
 #include <string.h>
+#include <time.h>
+#include <stdio.h>
+#include <fcntl.h>
 
-#define DEV_FILEPATH_DIR "/dev"
 #define PROC_FILEPATH_DIR "/proc"
 
 #define FILEPATH_CPU_1 PROC_FILEPATH_DIR "/stat"
 #define FILEPATH_CPU_2 PROC_FILEPATH_DIR "/loadavg"
-#define FILEPATH_CPU_3 PROC_FILEPATH_DIR "/uptime"
-
-#define FILEPATH_MEMORY_1 PROC_FILEPATH_DIR "/meminfo"
-#define FILEPATH_MEMORY_2 PROC_FILEPATH_DIR "/vmstat"
-#define FILEPATH_MEMORY_3 PROC_FILEPATH_DIR "/swaps"
-
-#define FILEPATH_STORAGE_1 PROC_FILEPATH_DIR "/mounts"
-#define FILEPATH_STORAGE_2 PROC_FILEPATH_DIR "/diskstats"
-
-#define FILEPATH_KERNDIAG_1 DEV_FILEPATH_DIR "/kmsg"
+#define FILEPATH_MEMORY PROC_FILEPATH_DIR "/meminfo"
+#define FILEPATH_STORAGE PROC_FILEPATH_DIR "/mounts"
 
 #define FILEPATH_PROCESSES_STAT "/stat"
 #define FILEPATH_PROCESSES_STATUS "/status"
-#define FILEPATH_PROCESSES_COMM "/comm"
 
 #define PROCESS_NAME_LEN 16U
 #define PATH_LEN 256U
 
 #define CUSTOM_PROC_LEN 128
-
-#define PASS 0
-#define FAIL -1
 
 // CPU metrics
 typedef struct _cpu_metrics {
@@ -61,9 +51,6 @@ typedef struct _cpu_metrics {
     uint32_t runnable_tasks;
     uint32_t total_tasks;
     pid_t last_pid;
-
-    double uptime_sec;
-    double idle_time_sec;
 } cpu_metrics_t;
 
 
@@ -86,17 +73,6 @@ typedef struct _memory_metrics {
     uint64_t sunreclaim_kb;
     uint64_t page_tables_kb;
     uint64_t committed_as_kb;
-
-    uint64_t pgfault;
-    uint64_t pgmajfault;
-    uint64_t pswpin;
-    uint64_t pswpout;
-    uint64_t pgpgin;
-    uint64_t pgpgout;
-    uint64_t pgscan_kswapd;
-    uint64_t pgscan_direct;
-    uint64_t pgsteal_kswapd;
-    uint64_t pgsteal_direct;
 } memory_metrics_t;
 
 
@@ -113,7 +89,6 @@ typedef struct _filesystem_metrics {
 
     double usage_percent;
 } filesystem_metrics_t;
-
 
 // Process metrics
 typedef struct _process_metrics {
@@ -147,5 +122,29 @@ typedef struct _process_metrics {
     uint64_t voluntary_ctxt_switches;
     uint64_t nonvoluntary_ctxt_switches;
 } process_metrics_t;
+
+
+// System-wide metrics container
+typedef struct _system_metrics {
+    cpu_metrics_t cpu;
+    memory_metrics_t memory;
+
+    filesystem_metrics_t *filesystems;
+    size_t filesystem_count;
+} system_metrics_t;
+
+
+// Registered process
+typedef struct _monitored_process {
+    process_metrics_t metrics;
+
+    bool registered;
+    bool heartbeat_enabled;
+
+    uint32_t heartbeat_timeout_sec;
+    uint64_t last_heartbeat_ns;
+
+    uint32_t fault_state;
+} monitored_process_t;
 
 #endif
