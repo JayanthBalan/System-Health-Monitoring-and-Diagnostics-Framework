@@ -1,0 +1,151 @@
+
+#ifndef SHMDF_H
+#define SHMDF_H
+
+#include <stdint.h>
+#include <syslog.h>
+#include <sys/types.h>
+#include <pthread.h>
+#include <errno.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/statvfs.h>
+#include <signal.h>
+#include <string.h>
+
+#define DEV_FILEPATH_DIR "/dev"
+#define PROC_FILEPATH_DIR "/proc"
+
+#define FILEPATH_CPU_1 PROC_FILEPATH_DIR "/stat"
+#define FILEPATH_CPU_2 PROC_FILEPATH_DIR "/loadavg"
+#define FILEPATH_CPU_3 PROC_FILEPATH_DIR "/uptime"
+
+#define FILEPATH_MEMORY_1 PROC_FILEPATH_DIR "/meminfo"
+#define FILEPATH_MEMORY_2 PROC_FILEPATH_DIR "/vmstat"
+#define FILEPATH_MEMORY_3 PROC_FILEPATH_DIR "/swaps"
+
+#define FILEPATH_STORAGE_1 PROC_FILEPATH_DIR "/mounts"
+#define FILEPATH_STORAGE_2 PROC_FILEPATH_DIR "/diskstats"
+
+#define FILEPATH_KERNDIAG_1 DEV_FILEPATH_DIR "/kmsg"
+
+#define FILEPATH_PROCESSES_STAT "/stat"
+#define FILEPATH_PROCESSES_STATUS "/status"
+#define FILEPATH_PROCESSES_COMM "/comm"
+
+#define PROCESS_NAME_LEN 16U
+#define PATH_LEN 256U
+
+#define CUSTOM_PROC_LEN 128
+
+#define PASS 0
+#define FAIL -1
+
+// CPU metrics
+typedef struct _cpu_metrics {
+    uint64_t user;
+    uint64_t nice;
+    uint64_t system;
+    uint64_t idle;
+    uint64_t iowait;
+    uint64_t irq;
+    uint64_t softirq;
+    uint64_t steal;
+    uint64_t guest;
+    uint64_t guest_nice;
+
+    double load_avg_1min;
+    double load_avg_5min;
+    double load_avg_15min;
+
+    uint32_t runnable_tasks;
+    uint32_t total_tasks;
+    pid_t last_pid;
+
+    double uptime_sec;
+    double idle_time_sec;
+} cpu_metrics_t;
+
+
+// Memory metrics
+typedef struct _memory_metrics {
+    uint64_t total_kb;
+    uint64_t free_kb;
+    uint64_t available_kb;
+    uint64_t buffers_kb;
+    uint64_t cached_kb;
+    uint64_t swap_cached_kb;
+
+    uint64_t active_kb;
+    uint64_t inactive_kb;
+    uint64_t dirty_kb;
+    uint64_t writeback_kb;
+
+    uint64_t slab_kb;
+    uint64_t sreclaimable_kb;
+    uint64_t sunreclaim_kb;
+    uint64_t page_tables_kb;
+    uint64_t committed_as_kb;
+
+    uint64_t pgfault;
+    uint64_t pgmajfault;
+    uint64_t pswpin;
+    uint64_t pswpout;
+    uint64_t pgpgin;
+    uint64_t pgpgout;
+    uint64_t pgscan_kswapd;
+    uint64_t pgscan_direct;
+    uint64_t pgsteal_kswapd;
+    uint64_t pgsteal_direct;
+} memory_metrics_t;
+
+
+// Storage metrics
+typedef struct _filesystem_metrics {
+    char device[PATH_LEN];
+    char mount_point[PATH_LEN];
+    char filesystem_type[32];
+
+    uint64_t total_bytes;
+    uint64_t available_bytes;
+    uint64_t free_bytes;
+    uint64_t used_bytes;
+
+    double usage_percent;
+} filesystem_metrics_t;
+
+
+// Process metrics
+typedef struct _process_metrics {
+    pid_t pid;
+    pid_t ppid;
+
+    char name[PROCESS_NAME_LEN];
+    char state;
+
+    uint64_t user_time;
+    uint64_t system_time;
+    uint64_t start_time;
+
+    int64_t priority;
+    int64_t nice;
+
+    uint32_t num_threads;
+    int32_t processor;
+
+    uint64_t vsize_bytes;
+    int64_t rss_pages;
+
+    uint64_t vm_peak_kb;
+    uint64_t vm_size_kb;
+    uint64_t vm_hwm_kb;
+    uint64_t vm_rss_kb;
+    uint64_t vm_data_kb;
+    uint64_t vm_stk_kb;
+    uint64_t vm_swap_kb;
+
+    uint64_t voluntary_ctxt_switches;
+    uint64_t nonvoluntary_ctxt_switches;
+} process_metrics_t;
+
+#endif
