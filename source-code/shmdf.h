@@ -15,6 +15,8 @@
 #include <time.h>
 #include <stdio.h>
 #include <fcntl.h>
+#include <sys/statvfs.h>
+#include <stdbool.h>
 
 #define PROC_FILEPATH_DIR "/proc"
 
@@ -26,10 +28,17 @@
 #define FILEPATH_PROCESSES_STAT "/stat"
 #define FILEPATH_PROCESSES_STATUS "/status"
 
+#define FILEPATH_CUSTOM_PROC(pid) PROC_FILEPATH_DIR "/" #pid
+#define FILEPATH_CUSTOM_PROC_STAT(pid) FILEPATH_CUSTOM_PROC(pid) FILEPATH_PROCESSES_STAT
+#define FILEPATH_CUSTOM_PROC_STATUS(pid) FILEPATH_CUSTOM_PROC(pid) FILEPATH_PROCESSES_STATUS
+#define FILEPATH_CUSTOM_PROC_PID_CDEV "/dev/process_register"
+
 #define PROCESS_NAME_LEN 16U
 #define PATH_LEN 256U
 
 #define CUSTOM_PROC_LEN 128
+
+#define DEFAULT_RETRIES 16U
 
 // CPU metrics
 typedef struct _cpu_metrics {
@@ -51,6 +60,8 @@ typedef struct _cpu_metrics {
     uint32_t runnable_tasks;
     uint32_t total_tasks;
     pid_t last_pid;
+
+    double usage_percent;
 } cpu_metrics_t;
 
 
@@ -73,6 +84,9 @@ typedef struct _memory_metrics {
     uint64_t sunreclaim_kb;
     uint64_t page_tables_kb;
     uint64_t committed_as_kb;
+
+    uint64_t swap_total_kb;
+    uint64_t swap_free_kb;
 } memory_metrics_t;
 
 
@@ -146,5 +160,11 @@ typedef struct _monitored_process {
 
     uint32_t fault_state;
 } monitored_process_t;
+
+int read_proc_file(int fd, char **buffer, size_t *capacity);
+int collect_cpu_metrics(int fd_stat, int fd_loadavg, cpu_metrics_t *cpu, cpu_metrics_t *previous, bool *previous_valid, char **buffer, size_t *capacity);
+int collect_memory_metrics(int fd_meminfo, memory_metrics_t *memory, char **buffer, size_t *capacity);
+int collect_filesystem_metrics(int fd_mounts, system_metrics_t *system, char **buffer, size_t *capacity);
+int collect_process_metrics(pid_t pid, process_metrics_t *process, char **buffer, size_t *capacity);
 
 #endif
