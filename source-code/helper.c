@@ -80,15 +80,19 @@ static int parse_process_stat(char *buffer, process_metrics_t *process) {
     char *open_paren = strchr(buffer, '(');
     char *close_paren = strrchr(buffer, ')');
 
-    if(open_paren == NULL || close_paren == NULL ||
-       close_paren <= open_paren) {
+    if(open_paren == NULL || close_paren == NULL || close_paren <= open_paren) {
         return EXIT_FAILURE;
     }
 
     char *endptr;
+    errno = 0;
     long parsed_pid = strtol(buffer, &endptr, 10);
 
-    if(endptr != open_paren || parsed_pid <= 0) {
+    while(*endptr == ' ' || *endptr == '\t') {
+        endptr++; // Changed: skip whitespace before the opening parenthesis
+    }
+
+    if(errno != 0 || endptr != open_paren || parsed_pid <= 0) {
         return EXIT_FAILURE;
     }
 
@@ -107,14 +111,19 @@ static int parse_process_stat(char *buffer, process_metrics_t *process) {
     char *token;
     int field = 3;
 
-    token = strtok_r(close_paren + 1, " \n", &saveptr);
+    token = strtok_r(close_paren + 1, " \t\n", &saveptr); // Changed: handle tabs too
 
     while(token != NULL) {
-        char *end;
+        char *end = NULL; // Changed: initialize conversion end pointer
+        bool numeric_field = true; // Changed: validate only fields converted below
         errno = 0;
 
         if(field == 3) {
+            if(strlen(token) != 1) {
+                return EXIT_FAILURE;
+            }
             process->state = token[0];
+            numeric_field = false;
         }
         else if(field == 4) {
             process->ppid = (pid_t)strtol(token, &end, 10);
@@ -146,15 +155,16 @@ static int parse_process_stat(char *buffer, process_metrics_t *process) {
         else if(field == 39) {
             process->processor = (int32_t)strtol(token, &end, 10);
         }
+        else {
+            numeric_field = false; // Changed: ignore fields not parsed
+        }
 
-        if(field != 3) {
-            if(errno != 0 || *end != '\0') {
-                return EXIT_FAILURE;
-            }
+        if(numeric_field && (errno != 0 || end == token || *end != '\0')) {
+            return EXIT_FAILURE; // Changed: validate successful numeric conversion
         }
 
         field++;
-        token = strtok_r(NULL, " \n", &saveptr);
+        token = strtok_r(NULL, " \t\n", &saveptr); // Changed: handle tabs too
     }
 
     if(field <= 39) {
@@ -167,8 +177,7 @@ static int parse_process_stat(char *buffer, process_metrics_t *process) {
 static int read_process_file(pid_t pid, const char *suffix, char **buffer, size_t *capacity) {
     char path[PATH_LEN];
 
-    if(snprintf(path, sizeof(path), "%s/%d%s",
-                PROC_FILEPATH_DIR, pid, suffix) >= sizeof(path)) {
+    if((size_t)snprintf(path, sizeof(path), "%s/%d%s", PROC_FILEPATH_DIR, pid, suffix) >= sizeof(path)) {
         errno = ENAMETOOLONG;
         return EXIT_FAILURE;
     }

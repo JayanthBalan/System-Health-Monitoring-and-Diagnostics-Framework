@@ -17,6 +17,7 @@
 #include <fcntl.h>
 #include <sys/statvfs.h>
 #include <stdbool.h>
+#include <spawn.h>
 
 #define PROC_FILEPATH_DIR "/proc"
 
@@ -28,9 +29,6 @@
 #define FILEPATH_PROCESSES_STAT "/stat"
 #define FILEPATH_PROCESSES_STATUS "/status"
 
-#define FILEPATH_CUSTOM_PROC(pid) PROC_FILEPATH_DIR "/" #pid
-#define FILEPATH_CUSTOM_PROC_STAT(pid) FILEPATH_CUSTOM_PROC(pid) FILEPATH_PROCESSES_STAT
-#define FILEPATH_CUSTOM_PROC_STATUS(pid) FILEPATH_CUSTOM_PROC(pid) FILEPATH_PROCESSES_STATUS
 #define FILEPATH_CUSTOM_PROC_PID_CDEV "/dev/process_register"
 
 #define PROCESS_NAME_LEN 16U
@@ -38,7 +36,13 @@
 
 #define CUSTOM_PROC_LEN 128
 
-#define DEFAULT_RETRIES 16U
+#define DEFAULT_RETRIES 3U
+
+#define DEFAULT_PROCESS_CPU_WARNING_PERCENT 80.0
+#define DEFAULT_PROCESS_CPU_CRITICAL_PERCENT 95.0
+
+#define DEFAULT_PROCESS_MEMORY_WARNING_PERCENT 20.0
+#define DEFAULT_PROCESS_MEMORY_CRITICAL_PERCENT 30.0
 
 // CPU metrics
 typedef struct _cpu_metrics {
@@ -64,7 +68,6 @@ typedef struct _cpu_metrics {
     double usage_percent;
 } cpu_metrics_t;
 
-
 // Memory metrics
 typedef struct _memory_metrics {
     uint64_t total_kb;
@@ -88,7 +91,6 @@ typedef struct _memory_metrics {
     uint64_t swap_total_kb;
     uint64_t swap_free_kb;
 } memory_metrics_t;
-
 
 // Storage metrics
 typedef struct _filesystem_metrics {
@@ -135,8 +137,10 @@ typedef struct _process_metrics {
 
     uint64_t voluntary_ctxt_switches;
     uint64_t nonvoluntary_ctxt_switches;
-} process_metrics_t;
 
+    double cpu_usage_percent;
+    double memory_usage_percent;
+} process_metrics_t;
 
 // System-wide metrics container
 typedef struct _system_metrics {
@@ -147,18 +151,20 @@ typedef struct _system_metrics {
     size_t filesystem_count;
 } system_metrics_t;
 
-
 // Registered process
+typedef enum _process_health {
+    PROCESS_HEALTH_NORMAL = 0,
+    PROCESS_HEALTH_WARNING,
+    PROCESS_HEALTH_CRITICAL
+} process_health_t;
 typedef struct _monitored_process {
     process_metrics_t metrics;
-
     bool registered;
-    bool heartbeat_enabled;
-
-    uint32_t heartbeat_timeout_sec;
-    uint64_t last_heartbeat_ns;
-
-    uint32_t fault_state;
+    uint64_t previous_cpu_ticks;
+    uint64_t previous_system_ticks;
+    bool cpu_sample_valid;
+    uint8_t recovery_attempts;
+    process_health_t fault_state;
 } monitored_process_t;
 
 int read_proc_file(int fd, char **buffer, size_t *capacity);
