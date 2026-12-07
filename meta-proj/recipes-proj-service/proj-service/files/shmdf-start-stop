@@ -7,6 +7,10 @@ case "$1" in
   stop)
     start-stop-daemon -K -n shmdf-poll
     ;;
+  restart)
+    $0 stop
+    $0 start
+    ;;
   *)
     exit 1
 esac

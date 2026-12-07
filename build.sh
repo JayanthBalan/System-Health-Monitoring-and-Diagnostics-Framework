@@ -31,6 +31,17 @@ if [[ -v CONFLINE ]]; then
 	fi
 fi
 
+mod_devdrive_layer() {
+	bitbake-layers show-layers | grep "meta-devdrive" > /dev/null
+	local layer_info=$?
+	if [ $layer_info -ne 0 ];then
+		echo "Adding meta-devdrive layer"
+		bitbake-layers add-layer ../meta-devdrive
+	else
+		echo "meta-devdrive layer already exists"
+	fi
+}
+
 mod_proj_layer() {
 	bitbake-layers show-layers | grep "meta-proj" > /dev/null
 	local layer_info=$?
@@ -44,11 +55,18 @@ mod_proj_layer() {
 
 if [[ $1 == "-proj" || $2 == "-proj" || $3 == "-proj" || $4 == "-proj" ]]; then
 	mod_proj_layer
+elif [[ $1 == "-devdrive" || $2 == "-devdrive" || $3 == "-devdrive" || $4 == "-devdrive" ]]; then
+	mod_devdrive_layer
 elif [[ $1 == "-clean" || $2 == "-clean" || $3 == "-clean" || $4 == "-clean" ]]; then
 	bitbake-layers show-layers | grep "meta-proj" > /dev/null
 	layer_info=$?
 	if [ $layer_info -eq 0 ]; then
 		bitbake-layers remove-layer meta-proj
+	fi
+	bitbake-layers show-layers | grep "devdrive-proj" > /dev/null
+	layer_info=$?
+	if [ $layer_info -eq 0 ]; then
+		bitbake-layers remove-layer devdrive-proj
 	fi
 fi
 
@@ -57,5 +75,5 @@ set -e
 if [[ $1 == "-minimal" || $2 == "-minimal" || $3 == "-minimal" || $4 == "-minimal" ]]; then
 	bitbake core-image-minimal
 else
-	bitbake core-image-aeldfinal
+	bitbake core-image-proj
 fi
