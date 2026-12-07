@@ -10,8 +10,7 @@ static int parse_process_stat(char *buffer, process_metrics_t *process);
 int collect_process_metrics(pid_t pid, process_metrics_t *process, char **buffer, size_t *capacity) {
     memset(process, 0, sizeof(*process));
 
-    if(read_process_file(pid, FILEPATH_PROCESSES_STAT,
-                         buffer, capacity) == EXIT_FAILURE) {
+    if(read_process_file(pid, FILEPATH_PROCESSES_STAT, buffer, capacity) == EXIT_FAILURE) {
         return EXIT_FAILURE;
     }
 
@@ -19,8 +18,7 @@ int collect_process_metrics(pid_t pid, process_metrics_t *process, char **buffer
         return EXIT_FAILURE;
     }
 
-    if(read_process_file(pid, FILEPATH_PROCESSES_STATUS,
-                         buffer, capacity) == EXIT_FAILURE) {
+    if(read_process_file(pid, FILEPATH_PROCESSES_STATUS, buffer, capacity) == EXIT_FAILURE) {
         return EXIT_FAILURE;
     }
 
@@ -41,33 +39,33 @@ static int parse_process_status(char *buffer, process_metrics_t *process) {
 
     while(line != NULL) {
         if(sscanf(line, "%63[^:]: %" SCNu64, key, &value) == 2) {
-
-            if(strcmp(key, "VmPeak") == 0)
+            if(strcmp(key, "VmPeak") == 0) {
                 process->vm_peak_kb = value;
-
-            else if(strcmp(key, "VmSize") == 0)
+            }
+            else if(strcmp(key, "VmSize") == 0) {
                 process->vm_size_kb = value;
-
-            else if(strcmp(key, "VmHWM") == 0)
+            }
+            else if(strcmp(key, "VmHWM") == 0) {
                 process->vm_hwm_kb = value;
-
-            else if(strcmp(key, "VmRSS") == 0)
+            }
+            else if(strcmp(key, "VmRSS") == 0) {
                 process->vm_rss_kb = value;
-
-            else if(strcmp(key, "VmData") == 0)
+            }
+            else if(strcmp(key, "VmData") == 0) {
                 process->vm_data_kb = value;
-
-            else if(strcmp(key, "VmStk") == 0)
+            }
+            else if(strcmp(key, "VmStk") == 0) {
                 process->vm_stk_kb = value;
-
-            else if(strcmp(key, "VmSwap") == 0)
+            }
+            else if(strcmp(key, "VmSwap") == 0) {
                 process->vm_swap_kb = value;
-
-            else if(strcmp(key, "voluntary_ctxt_switches") == 0)
+            }
+            else if(strcmp(key, "voluntary_ctxt_switches") == 0) {
                 process->voluntary_ctxt_switches = value;
-
-            else if(strcmp(key, "nonvoluntary_ctxt_switches") == 0)
+            }
+            else if(strcmp(key, "nonvoluntary_ctxt_switches") == 0) {
                 process->nonvoluntary_ctxt_switches = value;
+            }
         }
 
         line = strtok_r(NULL, "\n", &saveptr);
@@ -81,6 +79,7 @@ static int parse_process_stat(char *buffer, process_metrics_t *process) {
     char *close_paren = strrchr(buffer, ')');
 
     if(open_paren == NULL || close_paren == NULL || close_paren <= open_paren) {
+        errno = EPROTO;
         return EXIT_FAILURE;
     }
 
@@ -89,10 +88,11 @@ static int parse_process_stat(char *buffer, process_metrics_t *process) {
     long parsed_pid = strtol(buffer, &endptr, 10);
 
     while(*endptr == ' ' || *endptr == '\t') {
-        endptr++; // Changed: skip whitespace before the opening parenthesis
+        endptr++;
     }
 
     if(errno != 0 || endptr != open_paren || parsed_pid <= 0) {
+        errno = EPROTO;
         return EXIT_FAILURE;
     }
 
@@ -111,17 +111,19 @@ static int parse_process_stat(char *buffer, process_metrics_t *process) {
     char *token;
     int field = 3;
 
-    token = strtok_r(close_paren + 1, " \t\n", &saveptr); // Changed: handle tabs too
+    token = strtok_r(close_paren + 1, " \t\n", &saveptr);
 
     while(token != NULL) {
-        char *end = NULL; // Changed: initialize conversion end pointer
-        bool numeric_field = true; // Changed: validate only fields converted below
+        char *end = NULL;
+        bool numeric_field = true;
         errno = 0;
 
         if(field == 3) {
             if(strlen(token) != 1) {
+                errno = EPROTO;
                 return EXIT_FAILURE;
             }
+
             process->state = token[0];
             numeric_field = false;
         }
@@ -156,18 +158,20 @@ static int parse_process_stat(char *buffer, process_metrics_t *process) {
             process->processor = (int32_t)strtol(token, &end, 10);
         }
         else {
-            numeric_field = false; // Changed: ignore fields not parsed
+            numeric_field = false;
         }
 
         if(numeric_field && (errno != 0 || end == token || *end != '\0')) {
-            return EXIT_FAILURE; // Changed: validate successful numeric conversion
+            errno = EPROTO;
+            return EXIT_FAILURE;
         }
 
         field++;
-        token = strtok_r(NULL, " \t\n", &saveptr); // Changed: handle tabs too
+        token = strtok_r(NULL, " \t\n", &saveptr);
     }
 
     if(field <= 39) {
+        errno = EPROTO;
         return EXIT_FAILURE;
     }
 
@@ -177,7 +181,7 @@ static int parse_process_stat(char *buffer, process_metrics_t *process) {
 static int read_process_file(pid_t pid, const char *suffix, char **buffer, size_t *capacity) {
     char path[PATH_LEN];
 
-    if((size_t)snprintf(path, sizeof(path), "%s/%d%s", PROC_FILEPATH_DIR, pid, suffix) >= sizeof(path)) {
+    if((size_t)snprintf(path, sizeof(path), "%s/%d%s", PROC_FILEPATH_DIR, (int)pid, suffix) >= sizeof(path)) {
         errno = ENAMETOOLONG;
         return EXIT_FAILURE;
     }
@@ -217,20 +221,19 @@ int collect_filesystem_metrics(int fd_mounts, system_metrics_t *system, char **b
         char *mount_point = strtok_r(NULL, " ", &field_save);
         char *filesystem_type = strtok_r(NULL, " ", &field_save);
 
-        if(device != NULL && mount_point != NULL &&
-           filesystem_type != NULL &&
-           !is_pseudo_filesystem(filesystem_type)) {
-
+        if(device != NULL && mount_point != NULL && filesystem_type != NULL && !is_pseudo_filesystem(filesystem_type)) {
             decode_mount_field(device);
             decode_mount_field(mount_point);
 
             struct statvfs fs;
 
             if(statvfs(mount_point, &fs) == 0) {
-                filesystem_metrics_t *temp =
-                    realloc(system->filesystems,
-                            (system->filesystem_count + 1) *
-                            sizeof(filesystem_metrics_t));
+                if(system->filesystem_count >= SIZE_MAX / sizeof(filesystem_metrics_t)) {
+                    errno = EOVERFLOW;
+                    return EXIT_FAILURE;
+                }
+
+                filesystem_metrics_t *temp = realloc(system->filesystems, (system->filesystem_count + 1) * sizeof(filesystem_metrics_t));
 
                 if(temp == NULL) {
                     return EXIT_FAILURE;
@@ -238,40 +241,23 @@ int collect_filesystem_metrics(int fd_mounts, system_metrics_t *system, char **b
 
                 system->filesystems = temp;
 
-                filesystem_metrics_t *entry =
-                    &system->filesystems[system->filesystem_count];
+                filesystem_metrics_t *entry = &system->filesystems[system->filesystem_count];
 
                 memset(entry, 0, sizeof(*entry));
 
-                snprintf(entry->device, sizeof(entry->device),
-                         "%s", device);
+                snprintf(entry->device, sizeof(entry->device), "%s", device);
+                snprintf(entry->mount_point, sizeof(entry->mount_point), "%s", mount_point);
+                snprintf(entry->filesystem_type, sizeof(entry->filesystem_type), "%s", filesystem_type);
 
-                snprintf(entry->mount_point, sizeof(entry->mount_point),
-                         "%s", mount_point);
+                uint64_t block_size = fs.f_frsize != 0 ? (uint64_t)fs.f_frsize : (uint64_t)fs.f_bsize;
 
-                snprintf(entry->filesystem_type,
-                         sizeof(entry->filesystem_type),
-                         "%s", filesystem_type);
-
-                uint64_t block_size = fs.f_frsize ?
-                                      fs.f_frsize : fs.f_bsize;
-
-                entry->total_bytes =
-                    (uint64_t)fs.f_blocks * block_size;
-
-                entry->free_bytes =
-                    (uint64_t)fs.f_bfree * block_size;
-
-                entry->available_bytes =
-                    (uint64_t)fs.f_bavail * block_size;
-
-                entry->used_bytes =
-                    entry->total_bytes - entry->free_bytes;
+                entry->total_bytes = (uint64_t)fs.f_blocks * block_size;
+                entry->free_bytes = (uint64_t)fs.f_bfree * block_size;
+                entry->available_bytes = (uint64_t)fs.f_bavail * block_size;
+                entry->used_bytes = entry->total_bytes - entry->free_bytes;
 
                 if(entry->total_bytes > 0) {
-                    entry->usage_percent =
-                        100.0 * (double)entry->used_bytes /
-                        (double)entry->total_bytes;
+                    entry->usage_percent = 100.0 * (double)entry->used_bytes / (double)entry->total_bytes;
                 }
 
                 system->filesystem_count++;
@@ -294,10 +280,7 @@ static bool is_pseudo_filesystem(const char *type) {
         "binfmt_misc"
     };
 
-    for(size_t idx = 0;
-        idx < sizeof(excluded) / sizeof(excluded[0]);
-        idx++) {
-
+    for(size_t idx = 0; idx < sizeof(excluded) / sizeof(excluded[0]); idx++) {
         if(strcmp(type, excluded[idx]) == 0) {
             return true;
         }
@@ -311,15 +294,8 @@ static void decode_mount_field(char *field) {
     char *dst = field;
 
     while(*src != '\0') {
-        if(*src == '\\' &&
-           src[1] >= '0' && src[1] <= '7' &&
-           src[2] >= '0' && src[2] <= '7' &&
-           src[3] >= '0' && src[3] <= '7') {
-
-            *dst++ = (char)((src[1] - '0') * 64 +
-                            (src[2] - '0') * 8 +
-                            (src[3] - '0'));
-
+        if(*src == '\\' && src[1] >= '0' && src[1] <= '7' && src[2] >= '0' && src[2] <= '7' && src[3] >= '0' && src[3] <= '7') {
+            *dst++ = (char)((src[1] - '0') * 64 + (src[2] - '0') * 8 + (src[3] - '0'));
             src += 4;
         }
         else {
@@ -346,57 +322,57 @@ int collect_memory_metrics(int fd_meminfo, memory_metrics_t *memory, char **buff
 
     while(line != NULL) {
         if(sscanf(line, "%63[^:]: %" SCNu64, key, &value) == 2) {
-
-            if(strcmp(key, "MemTotal") == 0)
+            if(strcmp(key, "MemTotal") == 0) {
                 memory->total_kb = value;
-
-            else if(strcmp(key, "MemFree") == 0)
+            }
+            else if(strcmp(key, "MemFree") == 0) {
                 memory->free_kb = value;
-
-            else if(strcmp(key, "MemAvailable") == 0)
+            }
+            else if(strcmp(key, "MemAvailable") == 0) {
                 memory->available_kb = value;
-
-            else if(strcmp(key, "Buffers") == 0)
+            }
+            else if(strcmp(key, "Buffers") == 0) {
                 memory->buffers_kb = value;
-
-            else if(strcmp(key, "Cached") == 0)
+            }
+            else if(strcmp(key, "Cached") == 0) {
                 memory->cached_kb = value;
-
-            else if(strcmp(key, "SwapCached") == 0)
+            }
+            else if(strcmp(key, "SwapCached") == 0) {
                 memory->swap_cached_kb = value;
-
-            else if(strcmp(key, "Active") == 0)
+            }
+            else if(strcmp(key, "Active") == 0) {
                 memory->active_kb = value;
-
-            else if(strcmp(key, "Inactive") == 0)
+            }
+            else if(strcmp(key, "Inactive") == 0) {
                 memory->inactive_kb = value;
-
-            else if(strcmp(key, "Dirty") == 0)
+            }
+            else if(strcmp(key, "Dirty") == 0) {
                 memory->dirty_kb = value;
-
-            else if(strcmp(key, "Writeback") == 0)
+            }
+            else if(strcmp(key, "Writeback") == 0) {
                 memory->writeback_kb = value;
-
-            else if(strcmp(key, "Slab") == 0)
+            }
+            else if(strcmp(key, "Slab") == 0) {
                 memory->slab_kb = value;
-
-            else if(strcmp(key, "SReclaimable") == 0)
+            }
+            else if(strcmp(key, "SReclaimable") == 0) {
                 memory->sreclaimable_kb = value;
-
-            else if(strcmp(key, "SUnreclaim") == 0)
+            }
+            else if(strcmp(key, "SUnreclaim") == 0) {
                 memory->sunreclaim_kb = value;
-
-            else if(strcmp(key, "PageTables") == 0)
+            }
+            else if(strcmp(key, "PageTables") == 0) {
                 memory->page_tables_kb = value;
-
-            else if(strcmp(key, "Committed_AS") == 0)
+            }
+            else if(strcmp(key, "Committed_AS") == 0) {
                 memory->committed_as_kb = value;
-
-            else if(strcmp(key, "SwapTotal") == 0)
+            }
+            else if(strcmp(key, "SwapTotal") == 0) {
                 memory->swap_total_kb = value;
-
-            else if(strcmp(key, "SwapFree") == 0)
+            }
+            else if(strcmp(key, "SwapFree") == 0) {
                 memory->swap_free_kb = value;
+            }
         }
 
         line = strtok_r(NULL, "\n", &saveptr);
@@ -424,68 +400,66 @@ int collect_cpu_metrics(int fd_stat, int fd_loadavg, cpu_metrics_t *cpu, cpu_met
         return EXIT_FAILURE;
     }
 
+    memset(cpu, 0, sizeof(*cpu));
+
     line = strtok_r(*buffer, "\n", &saveptr);
 
     if(line == NULL || strncmp(line, "cpu ", 4) != 0) {
+        errno = EPROTO;
         return EXIT_FAILURE;
     }
 
     token = strtok_r(line + 4, " ", &saveptr);
 
-    for(size_t idx = 0; idx < 10 && token != NULL; idx++) {
+    size_t field_count = 0;
+
+    while(field_count < 10 && token != NULL) {
         char *endptr;
         errno = 0;
 
         unsigned long long value = strtoull(token, &endptr, 10);
 
         if(errno != 0 || *endptr != '\0') {
+            errno = EPROTO;
             return EXIT_FAILURE;
         }
 
-        *cpu_fields[idx] = (uint64_t)value;
+        *cpu_fields[field_count] = (uint64_t)value;
+        field_count++;
         token = strtok_r(NULL, " ", &saveptr);
+    }
+
+    if(field_count < 4) {
+        errno = EPROTO;
+        return EXIT_FAILURE;
     }
 
     if(read_proc_file(fd_loadavg, buffer, capacity) == EXIT_FAILURE) {
         return EXIT_FAILURE;
     }
 
-    if(sscanf(*buffer, "%lf %lf %lf %u/%u %d",
-              &cpu->load_avg_1min,
-              &cpu->load_avg_5min,
-              &cpu->load_avg_15min,
-              &cpu->runnable_tasks,
-              &cpu->total_tasks,
-              &cpu->last_pid) != 6) {
+    if(sscanf(*buffer, "%lf %lf %lf %u/%u %d", &cpu->load_avg_1min, &cpu->load_avg_5min, &cpu->load_avg_15min, &cpu->runnable_tasks, &cpu->total_tasks, &cpu->last_pid) != 6) {
+        errno = EPROTO;
         return EXIT_FAILURE;
     }
 
-    /*
-     * Calculate CPU utilization using consecutive samples.
-     * Guest and guest_nice are already included in user and nice.
-     * Therefore, do not add them again.
-     */
-    uint64_t total = cpu->user + cpu->nice + cpu->system +
-                     cpu->idle + cpu->iowait + cpu->irq +
-                     cpu->softirq + cpu->steal;
-
+    uint64_t total = cpu->user + cpu->nice + cpu->system + cpu->idle + cpu->iowait + cpu->irq + cpu->softirq + cpu->steal;
     uint64_t idle = cpu->idle + cpu->iowait;
 
     if(*previous_valid) {
-        uint64_t previous_total = previous->user + previous->nice +
-                                  previous->system + previous->idle +
-                                  previous->iowait + previous->irq +
-                                  previous->softirq + previous->steal;
-
+        uint64_t previous_total = previous->user + previous->nice + previous->system + previous->idle + previous->iowait + previous->irq + previous->softirq + previous->steal;
         uint64_t previous_idle = previous->idle + previous->iowait;
 
-        uint64_t total_delta = total - previous_total;
-        uint64_t idle_delta = idle - previous_idle;
+        if(total >= previous_total && idle >= previous_idle) {
+            uint64_t total_delta = total - previous_total;
+            uint64_t idle_delta = idle - previous_idle;
 
-        if(total_delta > 0 && idle_delta <= total_delta) {
-            cpu->usage_percent =
-                100.0 * (double)(total_delta - idle_delta) /
-                (double)total_delta;
+            if(total_delta > 0 && idle_delta <= total_delta) {
+                cpu->usage_percent = 100.0 * (double)(total_delta - idle_delta) / (double)total_delta;
+            }
+            else {
+                cpu->usage_percent = 0.0;
+            }
         }
         else {
             cpu->usage_percent = 0.0;
@@ -514,12 +488,15 @@ int read_proc_file(int fd, char **buffer, size_t *capacity) {
     }
 
     if(*buffer == NULL || *capacity < 2) {
-        *capacity = 4096;
-        *buffer = malloc(*capacity);
+        size_t new_capacity = 4096;
+        char *temp = *buffer == NULL ? malloc(new_capacity) : realloc(*buffer, new_capacity);
 
-        if(*buffer == NULL) {
+        if(temp == NULL) {
             return EXIT_FAILURE;
         }
+
+        *buffer = temp;
+        *capacity = new_capacity;
     }
 
     while(1) {
@@ -540,8 +517,7 @@ int read_proc_file(int fd, char **buffer, size_t *capacity) {
             *capacity = new_capacity;
         }
 
-        ssize_t bytes = read(fd, *buffer + length,
-                             *capacity - length - 1);
+        ssize_t bytes = read(fd, *buffer + length, *capacity - length - 1);
 
         if(bytes == -1) {
             if(errno == EINTR) {
