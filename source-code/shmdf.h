@@ -29,7 +29,7 @@
 #define FILEPATH_PROCESSES_STAT "/stat"
 #define FILEPATH_PROCESSES_STATUS "/status"
 
-#define FILEPATH_CUSTOM_PROC_PID_CDEV "/dev/proc-reg"
+#define FILEPATH_CUSTOM_PROC_PID_CDEV "/dev/process-register"
 
 #define FILEPATH_LOG "/var/log/shmdf.log"
 
