@@ -50,6 +50,7 @@ ssize_t pr_write(struct file *filp, const char __user *buf, size_t count, loff_t
     if(wr_idx >= MAX_PID_IDX) {
         wr_idx = 0;
     }
+    retval = sizeof(pid_t);
 
     mutex_unlock(&lock);
 
@@ -86,6 +87,7 @@ ssize_t pr_read(struct file *filp, char __user *buf, size_t count, loff_t *f_pos
     if(rd_idx >= MAX_PID_IDX) {
         rd_idx = 0;
     }
+    retval = sizeof(pid_t);
 
     mutex_unlock(&lock);
 
