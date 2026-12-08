@@ -8,7 +8,7 @@ LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda
 SRC_URI = "git://github.com/JayanthBalan/System-Health-Monitoring-and-Diagnostics-Framework.git;protocol=https;branch=main"
 
 PV = "1.0+git${SRCPV}"
-SRCREV = "f94388122f89ca385205437aa49e6f4211d4c3ab"
+SRCREV = "d14f5b561916780d171bfdb6f0bfb9b60069ce0d"
 
 S = "${WORKDIR}/git/tester"
 
