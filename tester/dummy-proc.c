@@ -14,7 +14,7 @@
 #define LOG_FILEPATH "/tmp/dummy-process.log"
 
 #define NORMAL_DURATION 5
-#define CPU_BURST_DURATION 15
+#define CPU_BURST_DURATION 500
 
 static volatile sig_atomic_t stop_requested = 0;
 
@@ -26,7 +26,6 @@ static void handle_signal(int signal_number)
 
 static void log_message(FILE *log, const char *message)
 {
-    printf("%s\n", message);
     fflush(stdout);
 
     if(log) {
@@ -65,7 +64,6 @@ static int register_process(void)
 
     close(fd);
 
-    printf("Successfully registered PID: %d\n", (int)pid);
     return 0;
 }
 
@@ -118,6 +116,8 @@ int main(void)
     log = fopen(LOG_FILEPATH, "a");
 
     printf("\nDummy Process Started. PID: %d\n", (int)getpid());
+
+    daemon(0, 0);
 
     if(register_process() < 0) {
         if(log) {
