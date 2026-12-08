@@ -10,6 +10,7 @@
 #include <linux/printk.h>
 #include <linux/fs.h>
 #include <linux/device.h>
+#include <linux/slab.h>
 
 #define MAX_PID_IDX 128
 

@@ -17,7 +17,7 @@ static struct mutex lock;
 int pr_open(struct inode *inode, struct file *filp)
 {
     printk(KERN_INFO "proc-reg opened\n");
-    filp->private_data = container_of(inode->i_cdev, struct cdev, cdev_pr);
+    filp->private_data = inode->i_cdev;
     return 0;
 }
 
