@@ -4,8 +4,8 @@ DEBFLAGS = -O2
 EXTRA_CFLAGS += $(DEBFLAGS)
 
 ifneq ($(KERNELRELEASE),)
-obj-m := proc-reg.o
-proc-reg-y := proc-reg.o helper.o
+obj-m := proc-reg-fin.o
+proc-reg-fin-y := proc-reg.o helper.o
 else
 KERNELDIR ?= /lib/modules/$(shell uname -r)/build
 PWD := $(shell pwd)
