@@ -115,8 +115,6 @@ int main(void)
 
     log = fopen(LOG_FILEPATH, "a");
 
-    printf("\nDummy Process Started. PID: %d\n", (int)getpid());
-
     daemon(0, 0);
 
     if(register_process() < 0) {

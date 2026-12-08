@@ -9,7 +9,7 @@ int pr_major = 0;
 int pr_minor = 0;
 
 static pid_t *pid_circ_buff;
-static int8_t rd_idx, wr_idx;
+static int rd_idx, wr_idx;
 
 struct cdev cdev_pr;
 static struct mutex lock;
@@ -49,6 +49,9 @@ ssize_t pr_write(struct file *filp, const char __user *buf, size_t count, loff_t
     wr_idx++;
     if(wr_idx >= MAX_PID_IDX) {
         wr_idx = 0;
+    }
+    if(rd_idx < 0) {
+        rd_idx = 0;
     }
     retval = sizeof(pid_t);
 
