@@ -16,14 +16,18 @@ static struct mutex lock;
 
 int pr_open(struct inode *inode, struct file *filp)
 {
+#ifdef DEBUG_MODE
     printk(KERN_INFO "proc-reg opened\n");
+#endif
     filp->private_data = inode->i_cdev;
     return 0;
 }
 
 int pr_release(struct inode *inode, struct file *filp)
 {
+#ifdef DEBUG_MODE
     printk(KERN_INFO "proc-reg closed\n");
+#endif
     
     return 0;
 }
@@ -31,7 +35,9 @@ int pr_release(struct inode *inode, struct file *filp)
 ssize_t pr_write(struct file *filp, const char __user *buf, size_t count, loff_t *f_pos) {
     ssize_t retval = 0;
     struct cdev *cdev = filp->private_data;
+#ifdef DEBUG_MODE
     printk(KERN_INFO "write %zu bytes with offset %lld", count, *f_pos);
+#endif
     if(count == 0) {
         retval = 0;
         goto out_wr;
@@ -40,7 +46,9 @@ ssize_t pr_write(struct file *filp, const char __user *buf, size_t count, loff_t
     mutex_lock(&lock);
 
     if(copy_from_user(&pid_circ_buff[wr_idx], buf, sizeof(pid_t))) {
+#ifdef DEBUG_MODE
         printk(KERN_ERR "Failed to copy data from user space");
+#endif
         mutex_unlock(&lock);
         retval = -EFAULT;
         goto out_wr;
@@ -64,7 +72,9 @@ out_wr:
 ssize_t pr_read(struct file *filp, char __user *buf, size_t count, loff_t *f_pos) {
     ssize_t retval = 0;
     struct cdev *cdev = filp->private_data;
+#ifdef DEBUG_MODE
     printk(KERN_INFO "read %zu bytes with offset %lld", count, *f_pos);
+#endif
     if(count == 0) {
         retval = 0;
         goto out_rd;
@@ -73,14 +83,18 @@ ssize_t pr_read(struct file *filp, char __user *buf, size_t count, loff_t *f_pos
     mutex_lock(&lock);
 
     if(rd_idx == wr_idx || rd_idx < 0) {
+#ifdef DEBUG_MODE
         printk(KERN_WARNING "No data to read");
+#endif
         mutex_unlock(&lock);
         retval = 0;
         goto out_rd;
     }
 
     if(copy_to_user(buf, &pid_circ_buff[rd_idx], sizeof(pid_t))) {
+#ifdef DEBUG_MODE
         printk(KERN_ERR "Failed to copy data to user space");
+#endif
         mutex_unlock(&lock);
         retval = -EFAULT;
         goto out_rd;
@@ -102,7 +116,9 @@ int pr_init_module(void) {
     dev_t dev = 0;
     int result = alloc_chrdev_region(&dev, pr_minor, 1, "proc-reg");
     if (result < 0) {
+#ifdef DEBUG_MODE
         printk(KERN_WARNING "Can't get major %d\n", pr_major);
+#endif
         return result;
     }
     pr_major = MAJOR(dev);
@@ -110,7 +126,9 @@ int pr_init_module(void) {
     memset(&cdev_pr, 0, sizeof(struct cdev));
     pid_circ_buff = kzalloc(sizeof(pid_t)*MAX_PID_IDX, GFP_KERNEL);
     if (!pid_circ_buff) {
+#ifdef DEBUG_MODE
         printk(KERN_ERR "Failed to allocate PID circular buffer\n");
+#endif
         return -ENOMEM;
     }
     memset(pid_circ_buff, -1, sizeof(pid_t)*MAX_PID_IDX);

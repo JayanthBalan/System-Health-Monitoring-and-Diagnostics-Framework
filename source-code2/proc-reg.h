@@ -12,6 +12,7 @@
 #include <linux/device.h>
 #include <linux/slab.h>
 
+// #define DEBUG_MODE
 #define MAX_PID_IDX 128
 
 extern int pr_major;
