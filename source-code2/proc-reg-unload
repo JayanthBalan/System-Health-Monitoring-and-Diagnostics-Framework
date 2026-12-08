@@ -1,0 +1,10 @@
+#!/bin/sh
+
+module=procreg
+device=procreg
+
+cd `dirname $0`
+
+rmmod $module || exit 1
+
+rm -f /dev/${device}
