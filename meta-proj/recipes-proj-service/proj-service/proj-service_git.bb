@@ -9,7 +9,7 @@ SRC_URI = "git://github.com/JayanthBalan/System-Health-Monitoring-and-Diagnostic
 SRC_URI += "file://shmdf-start-stop"
 
 PV = "1.0+git${SRCPV}"
-SRCREV = "eb13792264a0713cf0ef58e3c3cd9daa30de7e56"
+SRCREV = "9e35d07e3b7c2ab903ae8ce7e173c3cb60f6d7ee"
 
 S = "${WORKDIR}/git/source-code"
 

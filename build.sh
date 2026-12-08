@@ -63,10 +63,22 @@ elif [[ $1 == "-clean" || $2 == "-clean" || $3 == "-clean" || $4 == "-clean" ]];
 	if [ $layer_info -eq 0 ]; then
 		bitbake-layers remove-layer meta-proj
 	fi
-	bitbake-layers show-layers | grep "devdrive-proj" > /dev/null
+	bitbake-layers show-layers | grep "meta-devdrive" > /dev/null
 	layer_info=$?
 	if [ $layer_info -eq 0 ]; then
-		bitbake-layers remove-layer devdrive-proj
+		bitbake-layers remove-layer meta-devdrive
+	fi
+elif [[ $1 == "-cleandevdrive" || $2 == "-cleandevdrive" || $3 == "-cleandevdrive" || $4 == "-cleandevdrive" ]]; then
+	bitbake-layers show-layers | grep "meta-devdrive" > /dev/null
+	layer_info=$?
+	if [ $layer_info -eq 0 ]; then
+		bitbake-layers remove-layer meta-devdrive
+	fi
+elif [[ $1 == "-cleanproj" || $2 == "-cleanproj" || $3 == "-cleanproj" || $4 == "-cleanproj" ]]; then
+	bitbake-layers show-layers | grep "meta-proj" > /dev/null
+	layer_info=$?
+	if [ $layer_info -eq 0 ]; then
+		bitbake-layers remove-layer meta-proj
 	fi
 fi
 

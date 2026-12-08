@@ -10,7 +10,7 @@
 #include <string.h>
 #include <time.h>
 
-#define DEVICE_PATH "/dev/process_register"
+#define DEVICE_PATH "/dev/process-register"
 #define LOG_FILEPATH "/tmp/dummy-process.log"
 
 #define NORMAL_DURATION 5
