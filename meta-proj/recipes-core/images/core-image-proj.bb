@@ -1,5 +1,6 @@
 inherit core-image
 CORE_IMAGE_EXTRA_INSTALL += "proj-service"
+CORE_IMAGE_EXTRA_INSTALL += "dummy"
 CORE_IMAGE_EXTRA_INSTALL += "openssh"
 inherit extrausers
 
