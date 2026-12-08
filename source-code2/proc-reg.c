@@ -1,23 +1,5 @@
 
-#include <linux/types.h>
-#include <linux/cdev.h>
-#include <linux/mutex.h>
-#include <linux/module.h>
-#include <linux/init.h>
-#include <linux/printk.h>
-#include <linux/fs.h>
-#include <linux/device.h>
-#include <linux/slab.h>
-#include <linux/delay.h>
-#include <linux/jiffies.h>
-#include <linux/uaccess.h>
-#include <linux/string.h>
-#include <linux/of.h>
-#include <linux/gpio/consumer.h>
-#include <linux/version.h>
-#include <linux/errno.h>
-
-#define MAX_PID_IDX 128
+#include "proc-reg.h"
 
 MODULE_AUTHOR("Jayanth Balan");
 MODULE_DESCRIPTION("process register driver");
@@ -26,11 +8,11 @@ MODULE_LICENSE("GPL");
 int pr_major = 0;
 int pr_minor = 0;
 
-pid_t *pid_circ_buff;
-int8_t rd_idx, wr_idx;
+static pid_t *pid_circ_buff;
+static int8_t rd_idx, wr_idx;
 
 struct cdev cdev_pr;
-struct mutex lock;
+static struct mutex lock;
 
 int pr_open(struct inode *inode, struct file *filp)
 {
@@ -109,20 +91,6 @@ ssize_t pr_read(struct file *filp, char __user *buf, size_t count, loff_t *f_pos
 
 out_rd:
     return retval;
-}
-
-static int pr_setup_cdev(struct cdev *dev) {
-    int devno = MKDEV(pr_major, pr_minor);
-
-    cdev_init(&dev->cdev, &pr_fops);
-    dev->cdev.owner = THIS_MODULE;
-    dev->cdev.ops = &pr_fops;
-
-    int err = cdev_add(&dev->cdev, devno, 1);
-    if(err) {
-        printk(KERN_ERR "Error %d adding proc-reg cdev", err);
-    }
-    return err;
 }
 
 int pr_init_module(void) {

@@ -5,7 +5,7 @@ EXTRA_CFLAGS += $(DEBFLAGS)
 
 ifneq ($(KERNELRELEASE),)
 obj-m := proc-reg.o
-proc-reg-y := proc-reg.o
+proc-reg-y := proc-reg.o helper.o
 else
 KERNELDIR ?= /lib/modules/$(shell uname -r)/build
 PWD := $(shell pwd)
