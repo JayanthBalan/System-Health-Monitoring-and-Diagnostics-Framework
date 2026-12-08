@@ -9,7 +9,7 @@ SRC_URI = "git://github.com/JayanthBalan/System-Health-Monitoring-and-Diagnostic
 SRC_URI += "file://cdev-start-stop"
 
 PV = "1.0+git${SRCPV}"
-SRCREV = "f3103af625a6969a2698c228656e620cfa7c6284"
+SRCREV = "eb13792264a0713cf0ef58e3c3cd9daa30de7e56"
 
 S = "${WORKDIR}/git/source-code2"
 
