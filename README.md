@@ -141,7 +141,7 @@ bitbake core-image-proj
 Run the generated image using QEMU:
 
 ```bash
-runqemu qemuarm64 slirp nographic
+runqemu slirp nographic
 ```
 
 ## Testing
