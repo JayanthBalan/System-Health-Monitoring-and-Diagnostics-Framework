@@ -14,7 +14,6 @@
 #define LOG_FILEPATH "/tmp/dummy-process.log"
 
 #define NORMAL_DURATION 5
-#define CPU_BURST_DURATION 500
 
 static volatile sig_atomic_t stop_requested = 0;
 
@@ -80,8 +79,7 @@ static void normal_activity(FILE *log)
 
 static void cpu_stress(FILE *log)
 {
-    volatile uint64_t counter = 0;
-    time_t start_time = time(NULL);
+    volatile unsigned long long counter = 0U;
     char message[128];
 
     snprintf(message, sizeof(message), "PID %d: Starting CPU stress test", (int)getpid());
@@ -89,12 +87,6 @@ static void cpu_stress(FILE *log)
 
     while(!stop_requested) {
         counter++;
-
-        if((counter & 0xFFFFF) == 0) {
-            if(time(NULL) - start_time >= CPU_BURST_DURATION) {
-                break;
-            }
-        }
     }
 
     snprintf(message, sizeof(message), "PID %d: CPU stress test completed, iterations: %llu", (int)getpid(), (unsigned long long)counter);
@@ -127,12 +119,12 @@ int main(void)
     log_message(log, "Dummy process registered successfully");
 
     while(!stop_requested) {
-        normal_activity(log);
-
-        if(stop_requested) {
-            break;
-        }
-
+	for(int i = 0; i < 5; i++) {
+        	normal_activity(log);
+        	if(stop_requested) {
+            		break;
+        	}
+	}
         cpu_stress(log);
     }
 
